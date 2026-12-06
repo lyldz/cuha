@@ -120,16 +120,26 @@ class PhysicsEngineTest {
 
     @Test
     fun cushionRightVsLeftEnglishReboundsOppositely() {
-        val start = listOf(BallState(0, Vec3(0.0, r, -spec.halfW + 0.18)))
+        // Orta deliğe (x=0) girmemesi için yan orta bant (x=0.45) hedeflenir
+        val startX = 0.45
+        val start = listOf(BallState(0, Vec3(startX, r, -spec.halfW + 0.18)))
         val rightShot = ShotParams(-PI / 2.0, 0.04, +0.55, 0.0, 3.6)
         val leftShot = ShotParams(-PI / 2.0, 0.04, -0.55, 0.0, 3.6)
 
-        val (afterRight, _) = simulateFor(start, rightShot, maxSeconds = 2.0)
-        val (afterLeft, _) = simulateFor(start, leftShot, maxSeconds = 2.0)
+        val (afterRight, rightEv) = simulateFor(start, rightShot, maxSeconds = 2.0)
+        val (afterLeft, leftEv) = simulateFor(start, leftShot, maxSeconds = 2.0)
 
-        assertTrue("Right English off top rail rebounds +X, got x=${afterRight[0].pos.x}", afterRight[0].pos.x > 0.06)
-        assertTrue("Left English off top rail rebounds -X, got x=${afterLeft[0].pos.x}", afterLeft[0].pos.x < -0.06)
-        assertEquals(afterRight[0].pos.x, -afterLeft[0].pos.x, 0.02)
+        assertTrue("Right shot must hit cushion", rightEv.any { it is CollisionEvent.Cushion })
+        assertTrue("Left shot must hit cushion", leftEv.any { it is CollisionEvent.Cushion })
+        assertTrue(
+            "Right English off top rail rebounds +X from $startX, got x=${afterRight[0].pos.x}",
+            afterRight[0].pos.x > startX + 0.06
+        )
+        assertTrue(
+            "Left English off top rail rebounds -X from $startX, got x=${afterLeft[0].pos.x}",
+            afterLeft[0].pos.x < startX - 0.06
+        )
+        assertEquals(afterRight[0].pos.x - startX, -(afterLeft[0].pos.x - startX), 0.02)
     }
 
     @Test
