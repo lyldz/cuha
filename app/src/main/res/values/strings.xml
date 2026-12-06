@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Çuha</string>
+    <string name="app_tagline">Gerçekçi 3B Fizik Motorlu Bilardo</string>
+
+    <!-- Modlar -->
+    <string name="mode_menu_title">Oyun Modu Seç</string>
+    <string name="mode_ai_title">8-Top · Yapay Zekaya Karşı</string>
+    <string name="mode_ai_subtitle">Akıllı rakibe karşı turnuva 8-Top maçı</string>
+    <string name="mode_two_player_title">8-Top · 2 Oyuncu</string>
+    <string name="mode_two_player_subtitle">Aynı telefonda karşılıklı maç (Pass &amp; Play)</string>
+    <string name="mode_practice_title">Serbest Antrenman &amp; Fizik Laboratuvarı</string>
+    <string name="mode_practice_subtitle">Geri al, tekrar izle ve özel falso/açı dizilimleri</string>
+    <string name="new_rack">Yeni Oyun</string>
+    <string name="resume_match">Oyuna Dön</string>
+
+    <!-- Zorluklar -->
+    <string name="ai_easy">Kolay</string>
+    <string name="ai_medium">Orta</string>
+    <string name="ai_hard">Zor</string>
+
+    <!-- Oyuncu / Grup -->
+    <string name="player_1">Oyuncu 1</string>
+    <string name="player_2">Oyuncu 2</string>
+    <string name="player_ai">Yapay Zeka</string>
+    <string name="group_open">Açık Masa</string>
+    <string name="group_solids">Düzler (1–7)</string>
+    <string name="group_stripes">Çizgililer (9–15)</string>
+    <string name="group_eight">8-Top</string>
+
+    <!-- HUD & Kontroller -->
+    <string name="stroke_mode_push">İtiş</string>
+    <string name="stroke_mode_pullback">Çek-Bırak</string>
+    <string name="stroke_ready">HAZIR — İT</string>
+    <string name="stroke_pull">GERİ ÇEK</string>
+    <string name="stroke_cancel">Yana kaydır = İptal</string>
+    <string name="fine_aim_label">İnce</string>
+    <string name="elevation_label">Eğim</string>
+    <string name="tip_reset">Merkez</string>
+    <string name="tip_miscue_warn">Uç kayma riski (Miscue)</string>
+    <string name="tip_picker_title">Vuruş Noktası &amp; Falso</string>
+    <string name="spin_top">Üst</string>
+    <string name="spin_draw">Alt</string>
+    <string name="spin_center">Orta</string>
+    <string name="spin_left">Sol</string>
+    <string name="spin_right">Sağ</string>
+    <string name="undo_shot">Geri Al</string>
+    <string name="replay_shot">Tekrar İzle</string>
+    <string name="presets_title">Fizik Dizilimleri</string>
+    <string name="call_pocket_prompt">8-Top için bir delik seç</string>
+    <string name="ball_in_hand_hint">Beyaz topu konumlandır</string>
+    <string name="ball_in_hand_kitchen">Başlangıç çizgisinin soluna yerleştir</string>
+
+    <!-- Antrenman Hazır Dizilimleri -->
+    <string name="preset_break">Tam Açılış (15 Top)</string>
+    <string name="preset_draw">Alt Falso (Draw / Çekme)</string>
+    <string name="preset_follow">Üst Falso (Follow / Takip)</string>
+    <string name="preset_masse">Eğimli Kavis (Massé / Swerve)</string>
+    <string name="preset_cushion">Bant Falsosu (English)</string>
+
+    <!-- Ayarlar -->
+    <string name="settings_title">Ayarlar</string>
+    <string name="setting_theme">Masa Teması</string>
+    <string name="theme_emerald">Klasik Yeşil &amp; Maun</string>
+    <string name="theme_blue">Turnuva Mavisi &amp; Ceviz</string>
+    <string name="theme_burgundy">Koyu Bordo &amp; Abanoz</string>
+    <string name="setting_table_size">Masa Ölçeği</string>
+    <string name="size_7ft">7 ft Lig (İri Toplar)</string>
+    <string name="size_8ft">8 ft Standart</string>
+    <string name="size_9ft">9 ft Pro Turnuva</string>
+    <string name="setting_physics">Fizik Profili</string>
+    <string name="physics_simulation">Simülasyon (Squirt/Throw/Miscue)</string>
+    <string name="physics_relaxed">Rahat (Telafili)</string>
+    <string name="setting_stroke">Vuruş Kontrolü</string>
+    <string name="setting_sensitivity">İtiş Hassasiyeti</string>
+    <string name="sens_low">Düşük</string>
+    <string name="sens_medium">Orta</string>
+    <string name="sens_high">Yüksek</string>
+    <string name="setting_aim_guide">Nişan Rehberi</string>
+    <string name="guide_full">Tam</string>
+    <string name="guide_classic">Klasik</string>
+    <string name="guide_pro">Pro</string>
+    <string name="setting_call_pocket">8-Topta Delik Seçimi (Call Pocket)</string>
+    <string name="setting_left_handed">Solak Düzeni (Kontrolleri Aynala)</string>
+    <string name="setting_telemetry">Canlı Hız ve Açı Telemetrisi</string>
+    <string name="setting_sound">Fiziksel Ses Efektleri</string>
+    <string name="setting_haptics">Dokunsal Titreşim</string>
+    <string name="setting_update_check">Güncelleme Denetle</string>
+    <string name="update_checking">Denetleniyor…</string>
+    <string name="update_up_to_date">Uygulama güncel</string>
+    <string name="update_available">Yeni sürüm hazır: %1$s</string>
+    <string name="update_download">İndir ve Kur</string>
+    <string name="update_error">Güncelleme denetlenemedi</string>
+    <string name="close">Kapat</string>
+    <string name="menu">Menü</string>
+    <string name="practice_free_note">Serbest Antrenman: Topları sürükleyip yerleştirebilirsin</string>
+    <string name="win_banner">Kazanan: %1$s!</string>
+    <string name="play_again">Tekrar Oyna</string>
+</resources>
