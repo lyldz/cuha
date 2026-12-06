@@ -126,8 +126,8 @@ class PhysicsEngineTest {
         val rightShot = ShotParams(-PI / 2.0, 0.04, +0.55, 0.0, 3.6)
         val leftShot = ShotParams(-PI / 2.0, 0.04, -0.55, 0.0, 3.6)
 
-        val (afterRight, rightEv) = simulateFor(start, rightShot, maxSeconds = 2.0)
-        val (afterLeft, leftEv) = simulateFor(start, leftShot, maxSeconds = 2.0)
+        val (afterRight, rightEv) = simulateFor(start, rightShot, maxSeconds = 0.22)
+        val (afterLeft, leftEv) = simulateFor(start, leftShot, maxSeconds = 0.22)
 
         assertTrue("Right shot must hit cushion", rightEv.any { it is CollisionEvent.Cushion })
         assertTrue("Left shot must hit cushion", leftEv.any { it is CollisionEvent.Cushion })
