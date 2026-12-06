@@ -541,7 +541,7 @@ fun DualSafetyStrokeChannel(
                                 }
                                 val peakUpDp = velSamples.maxOfOrNull { it.second } ?: 0f
                                 val scaledPeak = peakUpDp * sensitivity.gain
-                                val mappedRatio = ((scaledPeak - 80f) / 1750f).coerceIn(0.0, 1.0)
+                                val mappedRatio = ((scaledPeak - 80f) / 1750f).toDouble().coerceIn(0.0, 1.0)
                                 val previewSpd = if (scaledPeak > 80f) {
                                     PhysicsConstants.MIN_CUE_SPEED +
                                         mappedRatio.pow(0.84) *
