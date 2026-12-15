@@ -333,7 +333,7 @@ class BilliardsRenderer(
                     drawLineSegment(
                         gc.x.toFloat(), yOverlay, gc.y.toFloat(),
                         oe.x.toFloat(), yOverlay, oe.y.toFloat(),
-                        colLoc, 1.0f, 0.85f, 0.35f, 0.85f
+                        colLoc, 1.0f, 0.72f, 0.08f, 0.95f
                     )
                 }
                 guide.objectBounceEnd?.let { ob ->
@@ -342,7 +342,7 @@ class BilliardsRenderer(
                         drawLineSegment(
                             oe.x.toFloat(), yOverlay, oe.y.toFloat(),
                             ob.x.toFloat(), yOverlay, ob.y.toFloat(),
-                            colLoc, 1.0f, 0.85f, 0.35f, 0.45f
+                            colLoc, 0.82f, 0.54f, 0.04f, 0.68f
                         )
                     }
                 }
