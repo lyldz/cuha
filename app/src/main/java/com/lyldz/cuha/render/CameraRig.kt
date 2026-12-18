@@ -51,7 +51,7 @@ class CameraRig(
         val wingDeltaNdc = (rightWingRatio - leftWingRatio) // + ise sağ kanat daha geniş -> masa hafif sola kaymalı
         val minYForWidth = (outerHalfL / (tanHalfFovX * usableWidthFraction))
         val minYForHeight = (outerHalfW / (tanHalfFovY * usableHeightFraction))
-        val camY = max(minYForWidth, minYForHeight) + 0.08f
+        val camY = (max(minYForWidth, minYForHeight) + 0.08f) * 0.96f
 
         // Hafif 3B açı eğimi (1.8° kadar) + yukarıdan net görüş
         val camZ = 0.06f

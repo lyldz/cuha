@@ -24,21 +24,21 @@ object ProceduralTextures {
 
     private val BALL_COLORS = intArrayOf(
         Color.rgb(246, 241, 224), // 0: Beyaz (Fildişi)
-        Color.rgb(242, 188, 22),  // 1: Sarı
-        Color.rgb(22, 86, 198),   // 2: Mavi
-        Color.rgb(212, 36, 34),   // 3: Kırmızı
-        Color.rgb(104, 42, 146),  // 4: Mor
-        Color.rgb(236, 102, 24),  // 5: Turuncu
-        Color.rgb(20, 114, 58),   // 6: Koyu Yeşil
-        Color.rgb(138, 28, 34),   // 7: Bordo
+        Color.rgb(255, 200, 24),  // 1: Sarı
+        Color.rgb(35, 105, 220),  // 2: Mavi
+        Color.rgb(230, 45, 42),   // 3: Kırmızı
+        Color.rgb(128, 54, 172),  // 4: Mor
+        Color.rgb(255, 118, 20),  // 5: Turuncu
+        Color.rgb(24, 145, 70),   // 6: Koyu Yeşil
+        Color.rgb(160, 34, 42),   // 7: Bordo
         Color.rgb(20, 22, 26),    // 8: Siyah
-        Color.rgb(242, 188, 22),  // 9: Sarı Çizgili
-        Color.rgb(22, 86, 198),   // 10: Mavi Çizgili
-        Color.rgb(212, 36, 34),   // 11: Kırmızı Çizgili
-        Color.rgb(104, 42, 146),  // 12: Mor Çizgili
-        Color.rgb(236, 102, 24),  // 13: Turuncu Çizgili
-        Color.rgb(20, 114, 58),   // 14: Yeşil Çizgili
-        Color.rgb(138, 28, 34)    // 15: Bordo Çizgili
+        Color.rgb(255, 200, 24),  // 9: Sarı Çizgili
+        Color.rgb(35, 105, 220),  // 10: Mavi Çizgili
+        Color.rgb(230, 45, 42),   // 11: Kırmızı Çizgili
+        Color.rgb(128, 54, 172),  // 12: Mor Çizgili
+        Color.rgb(255, 118, 20),  // 13: Turuncu Çizgili
+        Color.rgb(24, 145, 70),   // 14: Yeşil Çizgili
+        Color.rgb(160, 34, 42)    // 15: Bordo Çizgili
     )
 
     fun buildAll(theme: TableTheme): TextureBundle {
@@ -91,10 +91,10 @@ object ProceduralTextures {
         }
 
         // Karşılıklı 2 beyaz numara rozeti (u = 0.25 ve u = 0.75)
-        val badgeRadius = 40f
+        val badgeRadius = 50f
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = Color.rgb(18, 20, 24)
-            textSize = 46f
+            textSize = 58f
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
@@ -102,6 +102,11 @@ object ProceduralTextures {
         val centersX = floatArrayOf(w * 0.25f, w * 0.75f)
         for (cx in centersX) {
             paint.color = ivory
+            paint.style = Paint.Style.FILL
+            canvas.drawCircle(cx, h * 0.5f, badgeRadius, paint)
+            paint.color = Color.rgb(18, 20, 24)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 5f
             canvas.drawCircle(cx, h * 0.5f, badgeRadius, paint)
             canvas.drawText(id.toString(), cx, h * 0.5f + textOffsetY, textPaint)
         }
