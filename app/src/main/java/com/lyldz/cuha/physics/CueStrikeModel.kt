@@ -7,6 +7,10 @@ import kotlin.math.sin
 
 object CueStrikeModel {
 
+    private fun Double.finiteOr(fallback: Double): Double = if (isFinite()) this else fallback
+
+    private fun Vec3.finiteOrZero(): Vec3 = if (isFinite()) this else Vec3.ZERO
+
     fun applyStrike(
         cueBall: BallState,
         shot: ShotParams,
@@ -15,11 +19,19 @@ object CueStrikeModel {
         val r = PhysicsConstants.BALL_RADIUS
         val m = PhysicsConstants.BALL_MASS
         val cueMass = PhysicsConstants.CUE_EFFECTIVE_MASS
-        val speed = shot.cueSpeedMps.coerceIn(PhysicsConstants.MIN_CUE_SPEED, PhysicsConstants.MAX_CUE_SPEED)
-        val theta = shot.elevationRad.coerceIn(0.0, PhysicsConstants.MAX_ELEVATION_RAD)
+        val speed = shot.cueSpeedMps
+            .finiteOr(PhysicsConstants.MIN_CUE_SPEED)
+            .coerceIn(PhysicsConstants.MIN_CUE_SPEED, PhysicsConstants.MAX_CUE_SPEED)
+        val theta = shot.elevationRad
+            .finiteOr(0.0)
+            .coerceIn(0.0, PhysicsConstants.MAX_ELEVATION_RAD)
 
-        var aNorm = shot.tipOffsetX.coerceIn(-1.0, 1.0) * PhysicsConstants.MAX_TIP_OFFSET_RATIO
-        var bNorm = shot.tipOffsetY.coerceIn(-1.0, 1.0) * PhysicsConstants.MAX_TIP_OFFSET_RATIO
+        var aNorm = shot.tipOffsetX
+            .finiteOr(0.0)
+            .coerceIn(-1.0, 1.0) * PhysicsConstants.MAX_TIP_OFFSET_RATIO
+        var bNorm = shot.tipOffsetY
+            .finiteOr(0.0)
+            .coerceIn(-1.0, 1.0) * PhysicsConstants.MAX_TIP_OFFSET_RATIO
         val offsetMag = hypot(aNorm, bNorm)
 
         var isMiscue = false
@@ -31,8 +43,9 @@ object CueStrikeModel {
             bNorm *= scale
         }
 
-        val fwd = Vec3(cos(shot.azimuthRad), 0.0, sin(shot.azimuthRad))
-        val right = Vec3(-sin(shot.azimuthRad), 0.0, cos(shot.azimuthRad))
+        val azimuth = shot.azimuthRad.finiteOr(0.0)
+        val fwd = Vec3(cos(azimuth), 0.0, sin(azimuth))
+        val right = Vec3(-sin(azimuth), 0.0, cos(azimuth))
         val up = Vec3.UP
 
         if (isMiscue) {
@@ -44,10 +57,13 @@ object CueStrikeModel {
             val vel = (fwd * 0.65 + right * (ux * 0.72)) * deflectSpeed
             val omega = Vec3(0.0, ux * 18.0, -uy * 12.0)
             val updated = cueBall.copy(
-                vel = Vec3(vel.x, 0.0, vel.z),
-                omega = omega
+                vel = Vec3(vel.x, 0.0, vel.z).finiteOrZero(),
+                omega = omega.finiteOrZero()
             )
-            return updated to CollisionEvent.CueStrike(deflectSpeed, isMiscue = true)
+            return updated to CollisionEvent.CueStrike(
+                deflectSpeed.finiteOr(0.0),
+                isMiscue = true
+            )
         }
 
         val a = aNorm * r
@@ -80,9 +96,9 @@ object CueStrikeModel {
         )
 
         val updated = cueBall.copy(
-            vel = cleanVel,
-            omega = omega0
+            vel = cleanVel.finiteOrZero(),
+            omega = omega0.finiteOrZero()
         )
-        return updated to CollisionEvent.CueStrike(speed, isMiscue = false)
+        return updated to CollisionEvent.CueStrike(speed.finiteOr(0.0), isMiscue = false)
     }
 }

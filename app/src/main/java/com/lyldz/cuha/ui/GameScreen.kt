@@ -61,6 +61,7 @@ import com.lyldz.cuha.rules.BallGroup
 import com.lyldz.cuha.rules.GameMode
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import java.util.Locale
 
 @Composable
 fun GameScreen(
@@ -505,14 +506,14 @@ private fun StrokeWing(
                     .padding(horizontal = 4.dp, vertical = 5.dp)
             ) {
                 Text(
-                    text = "${"%.1f".format(hud.azimuthDeg)}° · θ${hud.elevationDeg.toInt()}°",
+                    text = "${String.format(Locale.ROOT, "%.1f", hud.azimuthDeg)}° · θ${hud.elevationDeg.toInt()}°",
                     color = TextPrimary,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = if (hud.lastShotSpeedMps > 0.05f) {
-                        "${"%.1f".format(hud.lastShotSpeedMps)} m/s · $spinDesc"
+                        "${String.format(Locale.ROOT, "%.1f", hud.lastShotSpeedMps)} m/s · $spinDesc"
                     } else {
                         spinDesc
                     },

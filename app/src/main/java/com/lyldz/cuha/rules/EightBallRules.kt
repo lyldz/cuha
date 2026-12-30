@@ -6,6 +6,7 @@ import com.lyldz.cuha.physics.CollisionEvent
 import com.lyldz.cuha.physics.PhysicsConstants
 import com.lyldz.cuha.physics.TableGeometrySpec
 import com.lyldz.cuha.physics.Vec3
+import kotlin.math.min
 import kotlin.math.sqrt
 
 data class EightBallState(
@@ -124,7 +125,7 @@ object EightBallRules {
             }
 
             if (scratch) {
-                respotCueBall(ballsAfterRespawn, spec)
+                respotCueBall(ballsAfterRespawn, spec, behindHeadString = true)
                 return TurnEvaluation(
                     nextState = state.copy(
                         currentPlayer = other,
@@ -328,10 +329,19 @@ object EightBallRules {
         spec: TableGeometrySpec,
         behindHeadString: Boolean
     ): Boolean {
+        if (!candidate.x.isFinite() || !candidate.y.isFinite() || !candidate.z.isFinite()) return false
         val r = PhysicsConstants.BALL_RADIUS
         if (candidate.x < -spec.halfL + r + 0.002 || candidate.x > spec.halfL - r - 0.002) return false
         if (candidate.z < -spec.halfW + r + 0.002 || candidate.z > spec.halfW - r - 0.002) return false
         if (behindHeadString && candidate.x > spec.headStringX) return false
+
+        // Cep ağzı / düşüş bölgesi: top merkezi cep yakalama dairesine girmemeli
+        for (p in spec.pockets) {
+            val dx = candidate.x - p.x
+            val dz = candidate.z - p.z
+            val rejectRadius = p.dropRadius + 0.002
+            if (dx * dx + dz * dz <= rejectRadius * rejectRadius) return false
+        }
 
         val minDist = 2.0 * r + 0.001
         val minDistSq = minDist * minDist
@@ -370,11 +380,42 @@ object EightBallRules {
                 }
             }
         }
-        return Vec3(spec.headStringX, r, 0.0)
+
+        // Halka araması yetmezse tüm geçerli alanı (ve gerekirse mutfak bölgesini) tara;
+        // fallback da sınır, cep ve behindHeadString kurallarına uymalı.
+        val minX = -spec.halfL + r + 0.002
+        val maxX = min(
+            spec.halfL - r - 0.002,
+            if (behindHeadString) spec.headStringX else spec.halfL - r - 0.002
+        )
+        val minZ = -spec.halfW + r + 0.002
+        val maxZ = spec.halfW - r - 0.002
+        if (minX <= maxX && minZ <= maxZ) {
+            val nx = ((maxX - minX) / step).toInt()
+            val nz = ((maxZ - minZ) / step).toInt()
+            for (iz in 0..nz) {
+                val z = minZ + iz * step
+                for (ix in 0..nx) {
+                    val x = minX + ix * step
+                    val cand = Vec3(x, r, z)
+                    if (isValidBallPosition(cand, balls, movingBallId, spec, behindHeadString)) {
+                        return cand
+                    }
+                }
+            }
+        }
+        val fallbackX = (if (behindHeadString) spec.headStringX else 0.0)
+            .coerceIn(minX, maxX)
+        val fallbackZ = 0.0.coerceIn(minZ, maxZ)
+        return Vec3(fallbackX, r, fallbackZ)
     }
 
-    private fun respotCueBall(balls: MutableList<BallState>, spec: TableGeometrySpec) {
-        respotBall(balls, 0, spec.headStringX, 0.0, spec)
+    private fun respotCueBall(
+        balls: MutableList<BallState>,
+        spec: TableGeometrySpec,
+        behindHeadString: Boolean = false
+    ) {
+        respotBall(balls, 0, spec.headStringX, 0.0, spec, behindHeadString)
     }
 
     private fun respotBall(
@@ -382,11 +423,12 @@ object EightBallRules {
         ballId: Int,
         targetX: Double,
         targetZ: Double,
-        spec: TableGeometrySpec
+        spec: TableGeometrySpec,
+        behindHeadString: Boolean = false
     ) {
         val idx = balls.indexOfFirst { it.id == ballId }
         if (idx < 0) return
-        val spot = findFreeSpotNear(targetX, targetZ, balls, ballId, spec, behindHeadString = false)
+        val spot = findFreeSpotNear(targetX, targetZ, balls, ballId, spec, behindHeadString = behindHeadString)
         balls[idx] = balls[idx].copy(
             pos = spot,
             vel = Vec3.ZERO,

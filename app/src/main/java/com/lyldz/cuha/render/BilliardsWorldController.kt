@@ -34,6 +34,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
+import java.util.Locale
 
 enum class TurnPhase {
     AIMING,
@@ -171,9 +172,7 @@ class BilliardsWorldController(
 
     fun startNewGame(newMode: GameMode, difficulty: AiDifficulty = aiDifficulty) {
         aiJob?.cancel()
-        pendingAiDecision = null
-        pendingFireAfterFollowThrough = null
-        draggingBallId = null
+        resetTransientShotState()
         mode = newMode
         aiDifficulty = difficulty
         rackSeed += 1L
@@ -183,9 +182,7 @@ class BilliardsWorldController(
         tipOffsetX = 0.0
         tipOffsetY = 0.0
         cuePullbackMeters = 0.025
-        followThroughTimer = 0.0
         lastShotSpeedMps = 0.0
-        turnEvents.clear()
 
         rulesState = when (mode) {
             GameMode.PRACTICE -> EightBallState(
@@ -214,6 +211,8 @@ class BilliardsWorldController(
             mode = GameMode.PRACTICE
         }
         aiJob?.cancel()
+        practiceManager.clear()
+        resetTransientShotState()
         val (presetBalls, presetShot) = practiceManager.buildPreset(preset, spec)
         balls = presetBalls
         azimuthRad = presetShot.azimuthRad
@@ -226,9 +225,19 @@ class BilliardsWorldController(
         rulesState = rulesState.copy(
             ballInHand = false,
             winner = 0,
-            statusMessage = "Fizik Dizilimi yüklendi — Hız önerisi: ${"%.1f".format(presetShot.cueSpeedMps)} m/s"
+            statusMessage = "Fizik Dizilimi yüklendi — Hız önerisi: ${String.format(Locale.ROOT, "%.1f", presetShot.cueSpeedMps)} m/s"
         )
         emitHud(force = true, toast = "Dizilim yüklendi")
+    }
+
+    private fun resetTransientShotState() {
+        pendingAiDecision = null
+        pendingFireAfterFollowThrough = null
+        followThroughTimer = 0.0
+        turnEvents.clear()
+        simElapsedSec = 0.0
+        draggingBallId = null
+        dragCandidatePos = null
     }
 
     fun undoPracticeShot() {
