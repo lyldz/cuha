@@ -330,8 +330,13 @@ object CollisionSolver {
         for (i in work.indices) {
             val b = work[i]
             if (!b.isActiveOnTable) continue
-            if (!b.pos.isFinite() || !b.vel.isFinite() || !b.omega.isFinite()) {
-                work[i] = b.copy(pos = Vec3(0.0, r, 0.0), vel = Vec3.ZERO, omega = Vec3.ZERO)
+            if (!b.pos.isFinite() || !b.vel.isFinite() || !b.omega.isFinite() || !b.orientation.isFinite()) {
+                work[i] = b.copy(
+                    pos = Vec3(0.0, r, 0.0),
+                    vel = Vec3.ZERO,
+                    omega = Vec3.ZERO,
+                    orientation = Quat.IDENTITY
+                )
                 continue
             }
             if (abs(b.pos.x) > maxBoundX || abs(b.pos.z) > maxBoundZ) {

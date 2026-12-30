@@ -165,4 +165,80 @@ class EightBallAndAiTest {
             assertTrue(decision.shot.cueSpeedMps in PhysicsConstants.MIN_CUE_SPEED..PhysicsConstants.MAX_CUE_SPEED)
         }
     }
+
+    @Test
+    fun validBallPositionRejectsPocketDropZonesAndNonFiniteCoordinates() {
+        val balls = listOf(
+            BallState(0, Vec3(-0.3, r, 0.0)),
+            BallState(1, Vec3(0.3, r, 0.1))
+        )
+        for (size in TableSize.entries) {
+            val table = TableGeometrySpec(size)
+            for (p in table.pockets.filter { it.isCorner }) {
+                val signX = if (p.x < 0) -1.0 else 1.0
+                val signZ = if (p.z < 0) -1.0 else 1.0
+                val corner = Vec3(
+                    signX * (table.halfL - r - 0.002),
+                    r,
+                    signZ * (table.halfW - r - 0.002)
+                )
+                assertFalse(
+                    "Corner pocket ${p.index} drop zone must be rejected for $size",
+                    EightBallRules.isValidBallPosition(corner, balls, 0, table, behindHeadString = false)
+                )
+            }
+            assertTrue(EightBallRules.isValidBallPosition(Vec3(0.0, r, 0.0), balls, 0, table, false))
+            for (bad in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+                assertFalse(EightBallRules.isValidBallPosition(Vec3(bad, r, 0.0), balls, 0, table, false))
+                assertFalse(EightBallRules.isValidBallPosition(Vec3(0.0, r, bad), balls, 0, table, false))
+            }
+        }
+    }
+
+    @Test
+    fun breakScratchRespotStaysBehindHeadStringWhenHeadSpotOccupied() {
+        for (size in TableSize.entries) {
+            val table = TableGeometrySpec(size)
+            val before = listOf(
+                BallState(0, Vec3(table.headStringX, r, 0.0)),
+                BallState(1, Vec3(table.footSpotX, r, 0.0)),
+                BallState(2, Vec3(-0.1, r, 0.1)),
+                BallState(8, Vec3(0.5, r, 0.2))
+            )
+            val after = before.map { b ->
+                when (b.id) {
+                    0 -> b.copy(status = BallStatus.POCKETED, pocketIndex = 0)
+                    2 -> b.copy(pos = Vec3(table.headStringX, r, 0.0))
+                    else -> b
+                }
+            }
+            val events = listOf(
+                CollisionEvent.BallBall(0, 1, 5.0),
+                CollisionEvent.Cushion(1, 2.0),
+                CollisionEvent.Cushion(2, 2.0),
+                CollisionEvent.Cushion(8, 2.0),
+                CollisionEvent.Cushion(1, 1.0),
+                CollisionEvent.Pocketed(0, 0, 2.0)
+            )
+            val res = EightBallRules.evaluateTurn(
+                EightBallState(currentPlayer = 1, isBreakShot = true),
+                before,
+                after,
+                events,
+                table,
+                callPocketEnabled = true,
+                isAiMatch = false
+            )
+            val cue = res.updatedBalls.first { it.id == 0 }
+            assertEquals(BallStatus.ON_TABLE, cue.status)
+            assertTrue(res.nextState.ballInHandBehindHeadString)
+            assertTrue(
+                "Respot cue must stay behind head string for $size: cue.x=${cue.pos.x}, head=${table.headStringX}",
+                cue.pos.x <= table.headStringX + 1e-9
+            )
+            assertTrue(
+                EightBallRules.isValidBallPosition(cue.pos, res.updatedBalls, 0, table, behindHeadString = true)
+            )
+        }
+    }
 }

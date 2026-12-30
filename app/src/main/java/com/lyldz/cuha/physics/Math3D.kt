@@ -55,6 +55,8 @@ data class Vec3(val x: Double, val y: Double, val z: Double) {
 }
 
 data class Quat(val w: Double, val x: Double, val y: Double, val z: Double) {
+    fun isFinite(): Boolean = w.isFinite() && x.isFinite() && y.isFinite() && z.isFinite()
+
     fun normalized(): Quat {
         val n = sqrt(w * w + x * x + y * y + z * z)
         return if (n > 1e-12) Quat(w / n, x / n, y / n, z / n) else IDENTITY

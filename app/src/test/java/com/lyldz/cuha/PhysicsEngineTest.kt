@@ -7,6 +7,7 @@ import com.lyldz.cuha.physics.CollisionSolver
 import com.lyldz.cuha.physics.CueStrikeModel
 import com.lyldz.cuha.physics.PhysicsConstants
 import com.lyldz.cuha.physics.PhysicsProfile
+import com.lyldz.cuha.physics.Quat
 import com.lyldz.cuha.physics.ShotParams
 import com.lyldz.cuha.physics.TableGeometrySpec
 import com.lyldz.cuha.physics.TableSize
@@ -187,5 +188,56 @@ class PhysicsEngineTest {
         val minCenter = spec.minCueElevationForBall(centerBall, 0.0)
         val minRail = spec.minCueElevationForBall(railBall, 0.0)
         assertTrue("Cue near rail needs higher min elevation ($minRail > $minCenter)", minRail > minCenter + 0.05)
+    }
+
+    @Test
+    fun nonFiniteCueStrikeInputsAreSanitized() {
+        val cue = BallState(0, Vec3(-0.2, r, 0.0))
+        val badValues = listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)
+        for (profile in PhysicsProfile.entries) {
+            for (bad in badValues) {
+                val shots = listOf(
+                    ShotParams(bad, 0.04, 0.1, -0.1, 4.0),
+                    ShotParams(0.4, bad, 0.1, -0.1, 4.0),
+                    ShotParams(0.4, 0.04, bad, -0.1, 4.0),
+                    ShotParams(0.4, 0.04, 0.1, bad, 4.0),
+                    ShotParams(0.4, 0.04, 0.1, -0.1, bad)
+                )
+                for (shot in shots) {
+                    val (struck, event) = CueStrikeModel.applyStrike(cue, shot, profile)
+                    assertEquals(cue.pos, struck.pos)
+                    assertTrue("vel finite for $shot", struck.vel.isFinite())
+                    assertTrue("omega finite for $shot", struck.omega.isFinite())
+                    assertTrue("orientation finite for $shot", struck.orientation.isFinite())
+                    assertTrue("event speed finite for $shot", event.speedMps.isFinite())
+                    assertTrue("event speed non-negative", event.speedMps >= 0.0)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun stepSanitizesNonFiniteOrientation() {
+        val other = BallState(1, Vec3(0.5, r, 0.0))
+        val badQuaternions = listOf(
+            Quat(Double.NaN, 0.0, 0.0, 0.0),
+            Quat(1.0, Double.POSITIVE_INFINITY, 0.0, 0.0),
+            Quat(1.0, 0.0, Double.NEGATIVE_INFINITY, 0.0),
+            Quat(1.0, 0.0, 0.0, Double.NaN)
+        )
+        for (bad in badQuaternions) {
+            val cue = BallState(0, Vec3(0.0, r, 0.0), orientation = bad)
+            val (next, _) = CollisionSolver.step(
+                listOf(cue, other),
+                1.0 / 360.0,
+                spec,
+                PhysicsProfile.SIMULATION
+            )
+            val fixed = next.first { it.id == 0 }
+            assertEquals("Non-finite orientation must reset to identity", Quat.IDENTITY, fixed.orientation)
+            assertTrue(fixed.pos.isFinite())
+            assertTrue(fixed.vel.isFinite())
+            assertTrue(fixed.omega.isFinite())
+        }
     }
 }

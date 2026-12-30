@@ -24,14 +24,24 @@ import com.lyldz.cuha.render.TableTheme
 import com.lyldz.cuha.rules.AiDifficulty
 import com.lyldz.cuha.rules.GameMode
 import com.lyldz.cuha.rules.PracticePreset
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface UpdateStatus {
     data object Idle : UpdateStatus
@@ -70,6 +80,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val effects: Flow<GameUiEffect> = _effects.receiveAsFlow()
 
     private var glViewRef: BilliardsGLView? = null
+    private var updateCheckJob: Job? = null
+    private var updateGeneration = 0L
+    private var updateCheckStarted: CompletableDeferred<Unit>? = null
+    private var downloadJob: Job? = null
 
     val controller: BilliardsWorldController = BilliardsWorldController(
         soundEngine = soundEngine,
@@ -82,15 +96,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         viewModelScope.launch {
-            settingsStore.settings.collect { loaded ->
-                _state.update { it.copy(settings = loaded) }
-                val gl = glViewRef
-                if (gl != null) {
-                    gl.queueEvent { controller.applySettings(loaded) }
-                } else {
-                    controller.applySettings(loaded)
+            settingsStore.settings
+                .catch { error ->
+                    if (error is CancellationException) throw error
+                    _state.update { it.copy(settings = CuhaSettings()) }
                 }
-            }
+                .collect { loaded ->
+                    try {
+                        _state.update { it.copy(settings = loaded) }
+                        val gl = glViewRef
+                        if (gl != null) {
+                            gl.queueEvent { controller.applySettings(loaded) }
+                        } else {
+                            controller.applySettings(loaded)
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Throwable) {
+                        // Tek bir hatalı yayın collector akışını öldürmemeli
+                    }
+                }
         }
     }
 
@@ -164,12 +189,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleStrokeModeQuick() {
-        val next = if (_state.value.settings.strokeMode == StrokeMode.DYNAMIC_PUSH) {
-            StrokeMode.CLASSIC_PULLBACK
-        } else {
-            StrokeMode.DYNAMIC_PUSH
+        updateSettings { current ->
+            current.copy(
+                strokeMode = if (current.strokeMode == StrokeMode.DYNAMIC_PUSH) {
+                    StrokeMode.CLASSIC_PULLBACK
+                } else {
+                    StrokeMode.DYNAMIC_PUSH
+                }
+            )
         }
-        updateSettings { it.copy(strokeMode = next) }
+        // Haptics bayrağı toggle tarafından değiştirilmediği için mevcut state değeri güvenli.
         hapticEngine.tick(_state.value.settings.hapticsEnabled)
     }
 
@@ -187,14 +216,44 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun updateSettings(transform: (CuhaSettings) -> CuhaSettings) {
         viewModelScope.launch {
-            settingsStore.update(transform)
+            try {
+                settingsStore.update(transform)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                // DataStore yazımı başarısız olsa bile uygulama akışı çökmesin
+            }
         }
     }
 
     fun checkForUpdates() {
+        if (_state.value.updateStatus == UpdateStatus.Downloading) return
+        val previousJob = updateCheckJob
+        val previousStarted = updateCheckStarted
+        val previousWasActive = previousJob != null && !previousJob.isCompleted
+        // Yeni kontrol önce eski kontrol işini iptal eder.
+        previousJob?.cancel()
+        val generation = ++updateGeneration
         _state.update { it.copy(updateStatus = UpdateStatus.Checking) }
-        viewModelScope.launch {
-            Updater.checkLatest(BuildConfig.VERSION_NAME)
+        val started = CompletableDeferred<Unit>()
+        updateCheckStarted = started
+        updateCheckJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            if (previousWasActive) {
+                // İptal edilen eski isteğin ağ çağrısına girmesini bekle; istek sırası
+                // deterministik kalsın.
+                withTimeoutOrNull(UPDATE_RESTART_WAIT_TIMEOUT_MS) {
+                    previousStarted?.await()
+                }
+                delay(UPDATE_RESTART_ORDER_DELAY_MS)
+            }
+            // Ağ çağrısı bloklayıcıdır; iptal edilen eski işin yanıtı generation guard ile yok sayılır.
+            val result = withContext(NonCancellable) {
+                Updater.checkLatestInternal(BuildConfig.VERSION_NAME) {
+                    started.complete(Unit)
+                }
+            }
+            if (generation != updateGeneration || !isActive) return@launch
+            result
                 .onSuccess { rel ->
                     _state.update {
                         it.copy(
@@ -203,6 +262,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 .onFailure { e ->
+                    if (e is CancellationException) return@onFailure
                     _state.update {
                         it.copy(updateStatus = UpdateStatus.Error(e.message ?: "Hata"))
                     }
@@ -211,8 +271,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun downloadAndInstallUpdate(release: ReleaseInfo) {
+        if (downloadJob?.isActive == true) return
         _state.update { it.copy(updateStatus = UpdateStatus.Downloading) }
-        viewModelScope.launch {
+        downloadJob = viewModelScope.launch {
             Updater.downloadAndInstallIntent(getApplication(), release)
                 .onSuccess { intent ->
                     _state.update { it.copy(updateStatus = UpdateStatus.Idle) }
@@ -227,8 +288,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
+        updateCheckJob?.cancel()
+        downloadJob?.cancel()
         super.onCleared()
         controller.dispose()
         soundEngine.release()
+    }
+
+    private companion object {
+        const val UPDATE_RESTART_WAIT_TIMEOUT_MS = 250L
+        const val UPDATE_RESTART_ORDER_DELAY_MS = 5L
     }
 }

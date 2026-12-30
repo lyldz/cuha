@@ -60,6 +60,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
+import java.util.Locale
 
 val GlassBg = Color(0xCC0C1513)
 val GlassBorder = Color(0x40D4AF37)
@@ -417,7 +418,7 @@ fun DualSafetyStrokeChannel(
         isCancelled -> "İPTAL"
         strokeMode == StrokeMode.DYNAMIC_PUSH && isCocked -> stringResource(R.string.stroke_ready)
         strokeMode == StrokeMode.DYNAMIC_PUSH -> stringResource(R.string.stroke_pull)
-        liveSpeedMps > 0.1f -> "${"%.1f".format(liveSpeedMps)} m/s"
+        liveSpeedMps > 0.1f -> "${String.format(Locale.ROOT, "%.1f", liveSpeedMps)} m/s"
         else -> stringResource(R.string.stroke_pull)
     }
 
@@ -640,7 +641,7 @@ fun DualSafetyStrokeChannel(
         Spacer(Modifier.height(3.dp))
         Text(
             text = if (liveSpeedMps > 0.1f) {
-                "${"%.1f".format(liveSpeedMps)} m/s"
+                "${String.format(Locale.ROOT, "%.1f", liveSpeedMps)} m/s"
             } else {
                 stringResource(R.string.stroke_cancel)
             },

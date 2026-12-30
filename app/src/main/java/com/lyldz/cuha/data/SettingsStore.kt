@@ -1,8 +1,12 @@
 package com.lyldz.cuha.data
 
 import android.content.Context
+import androidx.datastore.core.CorruptionException
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.lyldz.cuha.physics.AimGuideLevel
@@ -10,9 +14,14 @@ import com.lyldz.cuha.physics.PhysicsProfile
 import com.lyldz.cuha.physics.TableSize
 import com.lyldz.cuha.render.TableTheme
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
-private val Context.cuhaDataStore by preferencesDataStore(name = "cuha_settings")
+private val Context.cuhaDataStore by preferencesDataStore(
+    name = "cuha_settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+)
 
 enum class StrokeMode {
     DYNAMIC_PUSH,
@@ -43,37 +52,19 @@ data class CuhaSettings(
 
 class SettingsStore(private val context: Context) {
 
-    val settings: Flow<CuhaSettings> = context.cuhaDataStore.data.map { prefs ->
-        CuhaSettings(
-            tableTheme = enumOrDefault(prefs[KEY_THEME], TableTheme.CLASSIC_EMERALD),
-            tableSize = enumOrDefault(prefs[KEY_SIZE], TableSize.SEVEN_FT),
-            physicsProfile = enumOrDefault(prefs[KEY_PHYSICS], PhysicsProfile.SIMULATION),
-            strokeMode = enumOrDefault(prefs[KEY_STROKE], StrokeMode.DYNAMIC_PUSH),
-            pushSensitivity = enumOrDefault(prefs[KEY_SENS], PushSensitivity.MEDIUM),
-            aimGuideLevel = enumOrDefault(prefs[KEY_GUIDE], AimGuideLevel.CLASSIC),
-            callPocketEnabled = prefs[KEY_CALL_POCKET] ?: true,
-            leftHandedLayout = prefs[KEY_LEFT_HANDED] ?: false,
-            showTelemetry = prefs[KEY_TELEMETRY] ?: true,
-            soundEnabled = prefs[KEY_SOUND] ?: true,
-            hapticsEnabled = prefs[KEY_HAPTICS] ?: true
-        ).sanitized()
-    }
+    val settings: Flow<CuhaSettings> = context.cuhaDataStore.data
+        .catch { error ->
+            if (error is IOException || error is CorruptionException || error is ClassCastException) {
+                emit(emptyPreferences())
+            } else {
+                throw error
+            }
+        }
+        .map { prefs -> prefs.toSettings() }
 
     suspend fun update(transform: (CuhaSettings) -> CuhaSettings) {
         context.cuhaDataStore.edit { prefs ->
-            val current = CuhaSettings(
-                tableTheme = enumOrDefault(prefs[KEY_THEME], TableTheme.CLASSIC_EMERALD),
-                tableSize = enumOrDefault(prefs[KEY_SIZE], TableSize.SEVEN_FT),
-                physicsProfile = enumOrDefault(prefs[KEY_PHYSICS], PhysicsProfile.SIMULATION),
-                strokeMode = enumOrDefault(prefs[KEY_STROKE], StrokeMode.DYNAMIC_PUSH),
-                pushSensitivity = enumOrDefault(prefs[KEY_SENS], PushSensitivity.MEDIUM),
-                aimGuideLevel = enumOrDefault(prefs[KEY_GUIDE], AimGuideLevel.CLASSIC),
-                callPocketEnabled = prefs[KEY_CALL_POCKET] ?: true,
-                leftHandedLayout = prefs[KEY_LEFT_HANDED] ?: false,
-                showTelemetry = prefs[KEY_TELEMETRY] ?: true,
-                soundEnabled = prefs[KEY_SOUND] ?: true,
-                hapticsEnabled = prefs[KEY_HAPTICS] ?: true
-            )
+            val current = prefs.toSettings()
             val next = transform(current).sanitized()
             prefs[KEY_THEME] = next.tableTheme.name
             prefs[KEY_SIZE] = next.tableSize.name
@@ -88,6 +79,26 @@ class SettingsStore(private val context: Context) {
             prefs[KEY_HAPTICS] = next.hapticsEnabled
         }
     }
+
+    private fun Preferences.toSettings(): CuhaSettings = CuhaSettings(
+        tableTheme = enumOrDefault(rawString(KEY_THEME), TableTheme.CLASSIC_EMERALD),
+        tableSize = enumOrDefault(rawString(KEY_SIZE), TableSize.SEVEN_FT),
+        physicsProfile = enumOrDefault(rawString(KEY_PHYSICS), PhysicsProfile.SIMULATION),
+        strokeMode = enumOrDefault(rawString(KEY_STROKE), StrokeMode.DYNAMIC_PUSH),
+        pushSensitivity = enumOrDefault(rawString(KEY_SENS), PushSensitivity.MEDIUM),
+        aimGuideLevel = enumOrDefault(rawString(KEY_GUIDE), AimGuideLevel.CLASSIC),
+        callPocketEnabled = rawBoolean(KEY_CALL_POCKET, true),
+        leftHandedLayout = rawBoolean(KEY_LEFT_HANDED, false),
+        showTelemetry = rawBoolean(KEY_TELEMETRY, true),
+        soundEnabled = rawBoolean(KEY_SOUND, true),
+        hapticsEnabled = rawBoolean(KEY_HAPTICS, true)
+    ).sanitized()
+
+    private fun Preferences.rawString(key: Preferences.Key<String>): String? =
+        asMap()[key] as? String
+
+    private fun Preferences.rawBoolean(key: Preferences.Key<Boolean>, default: Boolean): Boolean =
+        asMap()[key] as? Boolean ?: default
 
     private inline fun <reified T : Enum<T>> enumOrDefault(raw: String?, default: T): T {
         if (raw == null) return default

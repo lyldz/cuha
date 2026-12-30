@@ -446,7 +446,11 @@ fun SettingsOverlay(
                             Text(stringResource(R.string.update_download), fontSize = 12.sp)
                         }
                     } else {
-                        OutlinedButton(onClick = onCheckUpdates, enabled = updateStatus != UpdateStatus.Checking) {
+                        OutlinedButton(
+                            onClick = onCheckUpdates,
+                            enabled = updateStatus != UpdateStatus.Checking &&
+                                updateStatus != UpdateStatus.Downloading
+                        ) {
                             Text(stringResource(R.string.setting_update_check), color = TextPrimary, fontSize = 12.sp)
                         }
                     }
